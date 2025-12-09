@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completar Perfil</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 2rem;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #555;
+            font-weight: bold;
+        }
+        label .required {
+            color: #dc3545;
+        }
+        input[type="text"],
+        input[type="date"],
+        input[type="tel"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-family: Arial, sans-serif;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .help-text {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 0.25rem;
+        }
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        button:hover { background: #218838; }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .message {
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            border-radius: 4px;
+            display: none;
+        }
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .field-error {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+        .form-group.has-error input,
+        .form-group.has-error select,
+        .form-group.has-error textarea {
+            border-color: #dc3545;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Completar Perfil</h1>
+        <p class="subtitle">Por favor completa tu información para continuar</p>
+
+        <div id="message" class="message"></div>
+
+        <form id="profileForm">
+            <!-- Rol Principal -->
+            <div class="form-group">
+                <label for="primary_role">Rol Principal <span class="required">*</span></label>
+                <select id="primary_role" name="primary_role" required>
+                    <option value="">Selecciona un rol</option>
+                    <option value="student">Estudiante</option>
+                    <option value="teacher">Profesor</option>
+                    <option value="admin_institucional">Administrador Institucional</option>
+                </select>
+                <div class="field-error" id="error_primary_role"></div>
+            </div>
+
+            <!-- Nombre -->
+            <div class="form-group">
+                <label for="first_name">Nombre <span class="required">*</span></label>
+                <input type="text" id="first_name" name="first_name" required>
+                <div class="field-error" id="error_first_name"></div>
+            </div>
+
+            <!-- Apellido -->
+            <div class="form-group">
+                <label for="last_name">Apellido <span class="required">*</span></label>
+                <input type="text" id="last_name" name="last_name" required>
+                <div class="field-error" id="error_last_name"></div>
+            </div>
+
+            <!-- Teléfono -->
+            <div class="form-group">
+                <label for="phone">Teléfono</label>
+                <input type="tel" id="phone" name="phone" placeholder="+573001234567">
+                <div class="help-text">Formato: +573001234567</div>
+                <div class="field-error" id="error_phone"></div>
+            </div>
+
+            <!-- Fecha de Nacimiento -->
+            <div class="form-group">
+                <label for="birthday">Fecha de Nacimiento</label>
+                <input type="date" id="birthday" name="birthday">
+                <div class="field-error" id="error_birthday"></div>
+            </div>
+
+            <!-- País -->
+            <div class="form-group">
+                <label for="country">País</label>
+                <input type="text" id="country" name="country" placeholder="CO" maxlength="2">
+                <div class="help-text">Código ISO de 2 letras (ej: CO, US, MX)</div>
+                <div class="field-error" id="error_country"></div>
+            </div>
+
+            <!-- Tipo de Documento -->
+            <div class="form-group">
+                <label for="document_type">Tipo de Documento</label>
+                <select id="document_type" name="document_type">
+                    <option value="">Selecciona un tipo</option>
+                    <option value="CC">Cédula de Ciudadanía</option>
+                    <option value="CE">Cédula de Extranjería</option>
+                    <option value="DNI">Documento Nacional de Identidad</option>
+                    <option value="PAS">Pasaporte</option>
+                    <option value="TI">Tarjeta de Identidad</option>
+                    <option value="OTHER">Otro</option>
+                </select>
+                <div class="field-error" id="error_document_type"></div>
+            </div>
+
+            <!-- Número de Documento -->
+            <div class="form-group">
+                <label for="document_number">Número de Documento</label>
+                <input type="text" id="document_number" name="document_number">
+                <div class="field-error" id="error_document_number"></div>
+            </div>
+
+            <!-- Otro Tipo de Documento -->
+            <div class="form-group hidden" id="group_document_type_other">
+                <label for="document_type_other">Especifica el tipo de documento <span class="required">*</span></label>
+                <textarea id="document_type_other" name="document_type_other" rows="2"></textarea>
+                <div class="field-error" id="error_document_type_other"></div>
+            </div>
+
+            <!-- Bio -->
+            <div class="form-group">
+                <label for="bio">Biografía</label>
+                <textarea id="bio" name="bio" rows="3" placeholder="Cuéntanos sobre ti"></textarea>
+                <div class="field-error" id="error_bio"></div>
+            </div>
+
+            <button type="submit" id="submitBtn">Completar Perfil</button>
+        </form>
+    </div>
+
+    <script>
+        const form = document.getElementById('profileForm');
+        const messageDiv = document.getElementById('message');
+        const submitBtn = document.getElementById('submitBtn');
+        const documentTypeSelect = document.getElementById('document_type');
+        const documentTypeOtherGroup = document.getElementById('group_document_type_other');
+
+        // Mostrar/ocultar campo "Otro tipo de documento"
+        documentTypeSelect.addEventListener('change', function() {
+            if (this.value === 'OTHER') {
+                documentTypeOtherGroup.classList.remove('hidden');
+                document.getElementById('document_type_other').required = true;
+            } else {
+                documentTypeOtherGroup.classList.add('hidden');
+                document.getElementById('document_type_other').required = false;
+            }
+        });
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            window.scrollTo(0, 0);
+        }
+
+        function hideMessage() {
+            messageDiv.style.display = 'none';
+        }
+
+        function clearErrors() {
+            document.querySelectorAll('.field-error').forEach(el => {
+                el.style.display = 'none';
+                el.textContent = '';
+            });
+            document.querySelectorAll('.form-group').forEach(el => {
+                el.classList.remove('has-error');
+            });
+        }
+
+        function showFieldError(fieldName, message) {
+            const errorEl = document.getElementById(`error_${fieldName}`);
+            if (errorEl) {
+                errorEl.textContent = message;
+                errorEl.style.display = 'block';
+                errorEl.closest('.form-group').classList.add('has-error');
+            }
+        }
+
+        // Función para obtener tokens JWT desde la sesión (para login social)
+        async function getTokensFromSession() {
+            try {
+                const response = await fetch('/api/get-tokens/', {
+                    method: 'POST',
+                    credentials: 'include', // Incluir cookies de sesión
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('✅ Tokens JWT obtenidos desde la sesión');
+                    localStorage.setItem('access_token', data.access);
+                    localStorage.setItem('refresh_token', data.refresh);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    return data.access;
+                } else {
+                    console.error('❌ No se pudieron obtener tokens desde la sesión');
+                    return null;
+                }
+            } catch (error) {
+                console.error('❌ Error al obtener tokens:', error);
+                return null;
+            }
+        }
+
+        // Verificar autenticación al cargar la página
+        async function checkAuthentication() {
+            let token = localStorage.getItem('access_token');
+
+            // Si no hay token en localStorage, intentar obtenerlo desde la sesión
+            if (!token) {
+                console.log('⚠️ No hay token en localStorage, intentando obtener desde sesión...');
+                token = await getTokensFromSession();
+
+                if (!token) {
+                    console.log('❌ No hay sesión activa, redirigiendo a login');
+                    window.location.href = '/login/';
+                    return;
+                }
+            }
+
+            console.log('✅ Usuario autenticado con token JWT');
+        }
+
+        // Ejecutar verificación de autenticación
+        checkAuthentication();
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessage();
+            clearErrors();
+
+            // Obtener el token actualizado
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                showMessage('No estás autenticado. Redirigiendo...', 'error');
+                setTimeout(() => window.location.href = '/login/', 1500);
+                return;
+            }
+
+            const formData = {
+                primary_role: document.getElementById('primary_role').value,
+                first_name: document.getElementById('first_name').value,
+                last_name: document.getElementById('last_name').value,
+                phone: document.getElementById('phone').value || null,
+                birthday: document.getElementById('birthday').value || null,
+                country: document.getElementById('country').value || null,
+                document_type: document.getElementById('document_type').value || null,
+                document_number: document.getElementById('document_number').value || null,
+                document_type_other: document.getElementById('document_type_other').value || null,
+                bio: document.getElementById('bio').value || null,
+            };
+
+            // LOG DE DATOS ENVIADOS
+            console.log('=== DATOS ENVIADOS AL SERVIDOR ===');
+            console.log('Token:', token ? 'Presente' : 'FALTA');
+            console.log('Form Data:', JSON.stringify(formData, null, 2));
+            console.log('==================================');
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Guardando...';
+
+            try {
+                const response = await fetch('/api/complete-profile/', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                // LOG COMPLETO DE LA RESPUESTA PARA DEBUGGING
+                console.log('=== RESPUESTA COMPLETA DEL SERVIDOR ===');
+                console.log('Status:', response.status);
+                console.log('Response Data:', JSON.stringify(data, null, 2));
+                console.log('======================================');
+
+                if (response.ok) {
+                    // Actualizar usuario en localStorage
+                    if (data.user) {
+                        localStorage.setItem('user', JSON.stringify(data.user));
+                    }
+
+                    // TEMPORAL: Mostrar tokens en consola para debugging
+                    console.log('=== TOKENS JWT ===');
+                    console.log('Access Token:', localStorage.getItem('access_token'));
+                    console.log('Refresh Token:', localStorage.getItem('refresh_token'));
+                    console.log('User Data:', data.user);
+                    console.log('================');
+
+                    showMessage(data.message || '¡Perfil completado exitosamente!', 'success');
+
+                    // Redirigir al home después de 1.5 segundos
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1500);
+                } else {
+                    // LOG DE ERRORES ESPECÍFICOS
+                    console.error('=== ERROR EN COMPLETAR PERFIL ===');
+                    console.error('Status Code:', response.status);
+                    console.error('Error Data:', data);
+                    console.error('================================');
+
+                    // Mostrar errores de campos
+                    let hasErrors = false;
+                    for (const [field, messages] of Object.entries(data)) {
+                        if (Array.isArray(messages)) {
+                            console.error(`Campo "${field}":`, messages);
+                            showFieldError(field, messages[0]);
+                            hasErrors = true;
+                        } else if (typeof messages === 'string') {
+                            console.error(`Campo "${field}":`, messages);
+                            showFieldError(field, messages);
+                            hasErrors = true;
+                        }
+                    }
+
+                    if (hasErrors) {
+                        showMessage('Por favor corrige los errores en el formulario', 'error');
+                    } else if (data.detail) {
+                        showMessage(data.detail, 'error');
+                    } else {
+                        showMessage('Error al completar el perfil', 'error');
+                    }
+
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Completar Perfil';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('Error de conexión. Intenta de nuevo.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Completar Perfil';
+            }
+        });
+    </script>
+</body>
+</html>

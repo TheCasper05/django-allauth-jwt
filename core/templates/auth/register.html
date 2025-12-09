@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Registro - JWT Auth</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: Arial, sans-serif;
+        background: #f4f4f4;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+      }
+      .container {
+        background: white;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 400px;
+      }
+      h1 {
+        margin-bottom: 1.5rem;
+        color: #333;
+        text-align: center;
+      }
+      .form-group {
+        margin-bottom: 1rem;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #555;
+        font-weight: bold;
+      }
+      input[type="email"],
+      input[type="password"] {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 1rem;
+      }
+      button {
+        width: 100%;
+        padding: 0.75rem;
+        background: #28a745;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        font-size: 1rem;
+        cursor: pointer;
+        margin-top: 1rem;
+      }
+      button:hover {
+        background: #218838;
+      }
+      button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+      }
+      .message {
+        padding: 0.75rem;
+        margin-bottom: 1rem;
+        border-radius: 4px;
+        display: none;
+      }
+      .message.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .message.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+      .message.info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+      .links {
+        margin-top: 1rem;
+        text-align: center;
+      }
+      .links a {
+        color: #007bff;
+        text-decoration: none;
+      }
+      .links a:hover {
+        text-decoration: underline;
+      }
+      .help-text {
+        font-size: 0.85rem;
+        color: #666;
+        margin-top: 0.25rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Crear Cuenta</h1>
+
+      <div id="message" class="message"></div>
+
+      <form id="registerForm">
+        <div class="form-group">
+          <label for="email">Email:</label>
+          <input type="email" id="email" name="email" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password1">Contraseña:</label>
+          <input type="password" id="password1" name="password1" required />
+          <div class="help-text">Mínimo 8 caracteres</div>
+        </div>
+
+        <div class="form-group">
+          <label for="password2">Confirmar Contraseña:</label>
+          <input type="password" id="password2" name="password2" required />
+        </div>
+
+        <button type="submit" id="submitBtn">Registrarse</button>
+      </form>
+
+      <div class="links">
+        <a href="/login">¿Ya tienes cuenta? Inicia sesión</a>
+      </div>
+      <div style="margin: 2rem 0; text-align: center; color: #999;">
+      <p>― O ―</p>
+        </div>
+
+            <button type="button" onclick="loginWithGoogle()"
+                    style="background: #4285f4; padding: 0.75rem; width: 100%; border: none;
+                        border-radius: 4px; color: white; cursor: pointer; font-size: 1rem;">
+                Continuar con Google
+            </button>
+
+            <button type="button" onclick="loginWithMicrosoft()"
+                    style="background: #00a4ef; padding: 0.75rem; width: 100%; border: none;
+                        border-radius: 4px; color: white; cursor: pointer; font-size: 1rem;
+                        margin-top: 0.75rem;">
+                Continuar con Microsoft
+            </button>
+    </div>
+    <script>
+      const form = document.getElementById("registerForm");
+      const messageDiv = document.getElementById("message");
+      const submitBtn = document.getElementById("submitBtn");
+
+      function showMessage(text, type) {
+        messageDiv.textContent = text;
+        messageDiv.className = `message ${type}`;
+        messageDiv.style.display = "block";
+      }
+
+      function hideMessage() {
+        messageDiv.style.display = "none";
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideMessage();
+
+        const email = document.getElementById("email").value;
+        const password1 = document.getElementById("password1").value;
+        const password2 = document.getElementById("password2").value;
+
+        // Validación básica
+        if (password1 !== password2) {
+          showMessage("Las contraseñas no coinciden", "error");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Registrando...";
+
+        try {
+          const response = await fetch("/api/auth/registration/", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email,
+              password1,
+              password2,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            // Guardar tokens en localStorage
+            localStorage.setItem("access_token", data.access);
+            localStorage.setItem("refresh_token", data.refresh);
+            localStorage.setItem("user", JSON.stringify(data.user));
+
+            showMessage(
+              "¡Registro exitoso! Se ha enviado un email de verificación. Redirigiendo...",
+              "success"
+            );
+
+            // Redirigir al home
+            setTimeout(() => {
+              window.location.href = "/";
+            }, 2000);
+          } else {
+            // Manejar errores
+            let errorMsg = "Error al registrarse";
+
+            if (data.email) {
+              errorMsg = `Email: ${data.email[0]}`;
+            } else if (data.password1) {
+              errorMsg = `Contraseña: ${data.password1[0]}`;
+            } else if (data.password2) {
+              errorMsg = `Confirmar contraseña: ${data.password2[0]}`;
+            } else if (data.non_field_errors) {
+              errorMsg = data.non_field_errors[0];
+            } else if (data.detail) {
+              errorMsg = data.detail;
+            }
+
+            showMessage(errorMsg, "error");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Registrarse";
+          }
+        } catch (error) {
+          showMessage("Error de conexión. Intenta de nuevo.", "error");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Registrarse";
+        }
+      });
+
+    function loginWithGoogle() {
+    // Guardar que venimos de social login
+    sessionStorage.setItem('social_login_attempt', 'google');
+    // Redirigir al endpoint tradicional de allauth
+    window.location.href = '/accounts/google/login/?process=login';
+    }
+
+    function loginWithMicrosoft() {
+        sessionStorage.setItem('social_login_attempt', 'microsoft');
+        window.location.href = '/accounts/microsoft/login/?process=login';
+    }
+    </script>
+  </body>
+</html>

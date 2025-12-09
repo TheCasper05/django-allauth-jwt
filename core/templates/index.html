@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - JWT Auth</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+        }
+        nav {
+            background: #333;
+            padding: 1rem 2rem;
+            color: white;
+        }
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+        .user-info {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        .user-info p {
+            margin: 0.5rem 0;
+        }
+        button {
+            padding: 0.5rem 1rem;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #c82333;
+        }
+        .hidden {
+            display: none;
+        }
+        .message {
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            border-radius: 4px;
+        }
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><strong>Django JWT Auth</strong></li>
+            <li id="navUser" class="hidden">
+                <span id="userEmail"></span>
+            </li>
+            <li id="navLogout" class="hidden">
+                <a href="#" onclick="logout(event)">Cerrar Sesión</a>
+            </li>
+            <li id="navLogin">
+                <a href="/login">Login</a>
+            </li>
+            <li id="navRegister">
+                <a href="/register">Registro</a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1>Bienvenido</h1>
+
+        <div id="loadingSection" class="loading">
+            <p>Verificando autenticación...</p>
+        </div>
+
+        <div id="guestSection" class="hidden">
+            <div class="message info">
+                No has iniciado sesión. <a href="/login">Inicia sesión</a> o <a href="/register">regístrate</a> para continuar.
+            </div>
+        </div>
+
+        <div id="userSection" class="hidden">
+            <h2>Panel de Usuario</h2>
+            <div class="user-info">
+                <p><strong>Email:</strong> <span id="displayEmail"></span></p>
+                <p><strong>Nombre:</strong> <span id="displayName"></span></p>
+            </div>
+            <button onclick="logout(event)">Cerrar Sesión</button>
+        </div>
+    </div>
+
+    <script>
+        const loadingSection = document.getElementById('loadingSection');
+        const guestSection = document.getElementById('guestSection');
+        const userSection = document.getElementById('userSection');
+        const navLogin = document.getElementById('navLogin');
+        const navRegister = document.getElementById('navRegister');
+        const navUser = document.getElementById('navUser');
+        const navLogout = document.getElementById('navLogout');
+
+        async function checkAuth() {
+            const token = localStorage.getItem('access_token');
+
+            if (!token) {
+                showGuestView();
+                return;
+            }
+
+            try {
+                // Verificar el token
+                const response = await fetch('/api/auth/user/', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const user = await response.json();
+                    localStorage.setItem('user', JSON.stringify(user));
+
+                    // Verificar si necesita completar el perfil
+                    if (!user.onboarding_completed) {
+                        // Redirigir a completar perfil
+                        window.location.href = '/complete-profile/';
+                        return;
+                    }
+
+                    showUserView(user);
+                } else if (response.status === 401) {
+                    // Token expirado, intentar refrescar
+                    const refreshed = await refreshToken();
+                    if (refreshed) {
+                        checkAuth(); // Reintentar
+                    } else {
+                        showGuestView();
+                    }
+                } else {
+                    showGuestView();
+                }
+            } catch (error) {
+                console.error('Error checking auth:', error);
+                showGuestView();
+            }
+        }
+
+        async function refreshToken() {
+            const refresh = localStorage.getItem('refresh_token');
+            if (!refresh) return false;
+
+            try {
+                const response = await fetch('/api/auth/token/refresh/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ refresh })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('access_token', data.access);
+                    if (data.refresh) {
+                        localStorage.setItem('refresh_token', data.refresh);
+                    }
+                    return true;
+                }
+            } catch (error) {
+                console.error('Error refreshing token:', error);
+            }
+
+            return false;
+        }
+
+        function showGuestView() {
+            loadingSection.classList.add('hidden');
+            guestSection.classList.remove('hidden');
+            userSection.classList.add('hidden');
+            navLogin.classList.remove('hidden');
+            navRegister.classList.remove('hidden');
+            navUser.classList.add('hidden');
+            navLogout.classList.add('hidden');
+        }
+
+        function showUserView(user) {
+            loadingSection.classList.add('hidden');
+            guestSection.classList.add('hidden');
+            userSection.classList.remove('hidden');
+            navLogin.classList.add('hidden');
+            navRegister.classList.add('hidden');
+            navUser.classList.remove('hidden');
+            navLogout.classList.remove('hidden');
+
+            // Mostrar datos del usuario
+            const userEmailEl = document.getElementById('userEmail');
+            const displayEmailEl = document.getElementById('displayEmail');
+            const displayNameEl = document.getElementById('displayName');
+
+            if (userEmailEl) userEmailEl.textContent = user.email || 'N/A';
+            if (displayEmailEl) displayEmailEl.textContent = user.email || 'N/A';
+            if (displayNameEl) {
+                const name = user.username || user.email || 'Usuario';
+                displayNameEl.textContent = name;
+            }
+        }
+
+        async function logout(e) {
+            e.preventDefault();
+
+            const token = localStorage.getItem('access_token');
+
+            try {
+                await fetch('/api/auth/logout/', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+            } catch (error) {
+                console.error('Error during logout:', error);
+            }
+
+            // Limpiar localStorage
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('user');
+
+            // Redirigir al login
+            window.location.href = '/login';
+        }
+
+        // Verificar autenticación al cargar la página
+        checkAuth();
+    </script>
+</body>
+</html>

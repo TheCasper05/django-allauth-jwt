@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - JWT Tokens</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #4ec9b0;
+            margin-bottom: 2rem;
+        }
+        .section {
+            background: #252526;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            border: 1px solid #3e3e42;
+        }
+        .section h2 {
+            color: #569cd6;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+        .token-box {
+            background: #1e1e1e;
+            padding: 1rem;
+            border-radius: 4px;
+            word-wrap: break-word;
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #3e3e42;
+            margin-bottom: 0.5rem;
+        }
+        .info {
+            color: #4fc1ff;
+        }
+        .success {
+            color: #4ec9b0;
+        }
+        .warning {
+            color: #ce9178;
+        }
+        .error {
+            color: #f48771;
+        }
+        button {
+            background: #0e639c;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        button:hover {
+            background: #1177bb;
+        }
+        .decoded {
+            background: #1e1e1e;
+            padding: 1rem;
+            border-radius: 4px;
+            border: 1px solid #3e3e42;
+            margin-top: 1rem;
+        }
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+        }
+        .back-link {
+            display: inline-block;
+            color: #4fc1ff;
+            text-decoration: none;
+            margin-bottom: 1rem;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Volver al Home</a>
+
+        <h1>🔐 Debug - JWT Tokens & Auth Info</h1>
+
+        <div class="section">
+            <h2>📌 Access Token</h2>
+            <div class="token-box" id="accessToken">
+                <span class="warning">No hay access token guardado</span>
+            </div>
+            <button onclick="copyToClipboard('access_token')">📋 Copiar</button>
+            <button onclick="decodeToken('access')">🔍 Decodificar</button>
+            <div id="decodedAccess" class="decoded" style="display: none;"></div>
+        </div>
+
+        <div class="section">
+            <h2>🔄 Refresh Token</h2>
+            <div class="token-box" id="refreshToken">
+                <span class="warning">No hay refresh token guardado</span>
+            </div>
+            <button onclick="copyToClipboard('refresh_token')">📋 Copiar</button>
+            <button onclick="decodeToken('refresh')">🔍 Decodificar</button>
+            <div id="decodedRefresh" class="decoded" style="display: none;"></div>
+        </div>
+
+        <div class="section">
+            <h2>👤 User Data</h2>
+            <div class="token-box">
+                <pre id="userData"></pre>
+            </div>
+            <button onclick="copyToClipboard('user')">📋 Copiar</button>
+        </div>
+
+        <div class="section">
+            <h2>ℹ️ Token Info</h2>
+            <div id="tokenInfo"></div>
+        </div>
+
+        <div class="section">
+            <h2>🧪 Actions</h2>
+            <button onclick="testAccessToken()">✓ Test Access Token</button>
+            <button onclick="refreshAccessToken()">🔄 Refresh Access Token</button>
+            <button onclick="clearAllTokens()">🗑️ Clear All Tokens</button>
+            <div id="actionResult" style="margin-top: 1rem;"></div>
+        </div>
+    </div>
+
+    <script>
+        function loadTokens() {
+            const accessToken = localStorage.getItem('access_token');
+            const refreshToken = localStorage.getItem('refresh_token');
+            const user = localStorage.getItem('user');
+
+            // Access Token
+            if (accessToken) {
+                document.getElementById('accessToken').innerHTML = `<span class="success">${accessToken}</span>`;
+                showTokenInfo('access', accessToken);
+            }
+
+            // Refresh Token
+            if (refreshToken) {
+                document.getElementById('refreshToken').innerHTML = `<span class="success">${refreshToken}</span>`;
+            }
+
+            // User Data
+            if (user) {
+                const userData = JSON.parse(user);
+                document.getElementById('userData').textContent = JSON.stringify(userData, null, 2);
+            } else {
+                document.getElementById('userData').innerHTML = '<span class="warning">No hay datos de usuario</span>';
+            }
+        }
+
+        function showTokenInfo(type, token) {
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                const now = Math.floor(Date.now() / 1000);
+                const exp = payload.exp;
+                const iat = payload.iat;
+
+                const expiresIn = exp - now;
+                const isExpired = expiresIn <= 0;
+                const expiresInMinutes = Math.floor(expiresIn / 60);
+
+                let info = `
+                    <p><span class="info">Issued At:</span> ${new Date(iat * 1000).toLocaleString()}</p>
+                    <p><span class="info">Expires At:</span> ${new Date(exp * 1000).toLocaleString()}</p>
+                    <p><span class="info">Status:</span> ${isExpired ? '<span class="error">EXPIRADO</span>' : `<span class="success">Válido (${expiresInMinutes} minutos restantes)</span>`}</p>
+                    <p><span class="info">User ID:</span> ${payload.user_id || 'N/A'}</p>
+                    <p><span class="info">Token Type:</span> ${payload.token_type || 'access'}</p>
+                `;
+
+                document.getElementById('tokenInfo').innerHTML = info;
+            } catch (e) {
+                document.getElementById('tokenInfo').innerHTML = '<span class="error">Error al decodificar token</span>';
+            }
+        }
+
+        function decodeToken(type) {
+            const tokenKey = type === 'access' ? 'access_token' : 'refresh_token';
+            const token = localStorage.getItem(tokenKey);
+            const decodedDiv = type === 'access' ? 'decodedAccess' : 'decodedRefresh';
+
+            if (!token) {
+                alert('No hay token para decodificar');
+                return;
+            }
+
+            try {
+                const [header, payload, signature] = token.split('.');
+
+                const decodedHeader = JSON.parse(atob(header));
+                const decodedPayload = JSON.parse(atob(payload));
+
+                const html = `
+                    <h3 style="color: #569cd6; margin-bottom: 0.5rem;">Header:</h3>
+                    <pre>${JSON.stringify(decodedHeader, null, 2)}</pre>
+
+                    <h3 style="color: #569cd6; margin: 1rem 0 0.5rem;">Payload:</h3>
+                    <pre>${JSON.stringify(decodedPayload, null, 2)}</pre>
+
+                    <h3 style="color: #569cd6; margin: 1rem 0 0.5rem;">Signature:</h3>
+                    <pre style="color: #808080;">${signature}</pre>
+                `;
+
+                const div = document.getElementById(decodedDiv);
+                div.innerHTML = html;
+                div.style.display = 'block';
+            } catch (e) {
+                alert('Error al decodificar: ' + e.message);
+            }
+        }
+
+        function copyToClipboard(key) {
+            const value = localStorage.getItem(key);
+            if (!value) {
+                alert('No hay datos para copiar');
+                return;
+            }
+
+            navigator.clipboard.writeText(value).then(() => {
+                alert('✓ Copiado al portapapeles');
+            }).catch(err => {
+                alert('Error al copiar: ' + err);
+            });
+        }
+
+        async function testAccessToken() {
+            const token = localStorage.getItem('access_token');
+            const resultDiv = document.getElementById('actionResult');
+
+            if (!token) {
+                resultDiv.innerHTML = '<span class="error">No hay access token</span>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<span class="info">Probando token...</span>';
+
+            try {
+                const response = await fetch('/api/auth/user/', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `<span class="success">✓ Token válido!</span><br><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                } else {
+                    resultDiv.innerHTML = `<span class="error">✗ Token inválido (${response.status})</span>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<span class="error">Error: ${error.message}</span>`;
+            }
+        }
+
+        async function refreshAccessToken() {
+            const refreshToken = localStorage.getItem('refresh_token');
+            const resultDiv = document.getElementById('actionResult');
+
+            if (!refreshToken) {
+                resultDiv.innerHTML = '<span class="error">No hay refresh token</span>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<span class="info">Refrescando token...</span>';
+
+            try {
+                const response = await fetch('/api/auth/token/refresh/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ refresh: refreshToken })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('access_token', data.access);
+                    if (data.refresh) {
+                        localStorage.setItem('refresh_token', data.refresh);
+                    }
+                    resultDiv.innerHTML = '<span class="success">✓ Tokens actualizados!</span>';
+                    setTimeout(() => loadTokens(), 500);
+                } else {
+                    resultDiv.innerHTML = `<span class="error">✗ Error al refrescar (${response.status})</span>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<span class="error">Error: ${error.message}</span>`;
+            }
+        }
+
+        function clearAllTokens() {
+            if (confirm('¿Estás seguro de eliminar todos los tokens?')) {
+                localStorage.removeItem('access_token');
+                localStorage.removeItem('refresh_token');
+                localStorage.removeItem('user');
+                document.getElementById('actionResult').innerHTML = '<span class="success">✓ Tokens eliminados</span>';
+                setTimeout(() => loadTokens(), 500);
+            }
+        }
+
+        // Cargar tokens al iniciar
+        loadTokens();
+
+        // Actualizar cada 10 segundos
+        setInterval(loadTokens, 10000);
+    </script>
+</body>
+</html>

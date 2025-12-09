@@ -1,0 +1,21 @@
+<nav style="font-size: 24px;">
+    <!-- DEBUG: User: {{ user }} | Authenticated: {{ user.is_authenticated }} | Onboarding: {{ user.onboarding_completed }} -->
+    <ul>
+        {% if user.is_authenticated %}
+            {% if not user.onboarding_completed %}
+                <p style="color: #e74c3c; font-weight: bold;">⚠️ Perfil Incompleto</p>
+                <li><a href="{% url 'complete_profile' %}" style="color: #3498db; font-weight: bold;">→ Completar Perfil</a></li>
+                <li><a href="{% url 'account_logout' %}">Logout</a></li>
+            {% else %}
+                {# Usuario con perfil completo #}
+                <li>Hello {{ user.get_full_name }}, Logged in as: {{ user.email }}</li>
+                <li><a href="{% url 'account_email' %}">Email</a></li>
+                <li><a href="{% url 'account_change_password' %}">Change Password</a></li>
+                <li><a href="{% url 'account_logout' %}">Logout</a></li>
+            {% endif %}
+        {% else %}
+            <li><a href="{% url 'account_login' %}">Login</a></li>
+            <li><a href="{% url 'account_signup' %}">Signup</a></li>
+        {% endif %}
+    </ul>
+</nav>
